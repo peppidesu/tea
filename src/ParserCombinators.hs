@@ -67,3 +67,13 @@ satisfy f = match (\x -> if f x then Just x else Nothing)
 symbol :: Char -> Parser Char
 symbol = satisfy . (==)
 
+word :: String -> Parser String
+word [] = do
+  undefined
+word [x] = do
+  Spanned ts te tv <- symbol x
+  return $ Spanned ts te [tv]
+word (x:xs) = do
+  Spanned ts te tv <- symbol x
+  Spanned rs re rv <- word xs
+  return $ Spanned ts re (tv:rv)
