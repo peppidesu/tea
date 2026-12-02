@@ -13,9 +13,12 @@
         let
           hp = pkgs.haskellPackages;
           # Add libraries here if the judge provides them (e.g. containers, vector).
-          ghc = hp.ghcWithPackages (ps: with ps; [
-            tasty
-          ]);
+          ghc = hp.ghcWithPackages (
+            ps: with ps; [
+              tasty
+              tasty-hunit
+            ]
+          );
         in
         {
           default = pkgs.mkShell {
