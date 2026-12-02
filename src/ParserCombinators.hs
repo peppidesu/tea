@@ -5,7 +5,8 @@ module ParserCombinators where
 import Control.Monad.State.Lazy (MonadState (get, put), StateT (..))
 import Control.Monad.Error.Class
 import Control.Exception
-import GHC.IO (unsafePerformIO)
+import Control.Applicative ((<|>), Alternative (..))
+import Control.Monad (MonadPlus)
 
 data Pos = Pos {posOffset, posLine, posCol :: !Int}
   deriving (Eq, Ord, Show) -- Ord: offset first, which is what we want
@@ -37,6 +38,15 @@ data ParseError = ParseError
 instance MonadFail (Either ParseError) where
   fail :: String -> Either ParseError a
   fail = const $ Left ParseError
+
+instance Alternative (Either ParseError) where
+  empty :: Either ParseError a
+  empty = Left ParseError
+  (<|>) :: Either ParseError a -> Either ParseError a -> Either ParseError a
+  Left _ <|> b = b
+  a <|> _ = a
+
+instance MonadPlus (Either ParseError) where
 
 type Parser a = StateT (Pos, String) (Either ParseError) (Spanned a)
 
