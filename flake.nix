@@ -39,5 +39,27 @@
           };
         }
       );
+
+      checks = forAllSystems (
+        pkgs:
+        let
+          hp = pkgs.haskellPackages;
+          # Add libraries here if the judge provides them (e.g. containers, vector).
+          ghc = hp.ghcWithPackages (
+            ps: with ps; [
+              tasty
+              tasty-hunit
+            ]
+          );
+        in
+        {
+          tasty = pkgs.runCommand "ghc-tests" { nativeBuildInputs = [ ghc ]; } ''
+            cp -r ${self} src-copy
+            cd src-copy
+            runghc -isrc src/test.hs
+            touch $out
+          '';
+        }
+      );
     };
 }
