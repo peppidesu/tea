@@ -12,22 +12,42 @@
         "x86_64-darwin"
         "aarch64-darwin"
       ];
-      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-    in
-    {
-      devShells = forAllSystems (
-        pkgs:
+
+      forAllSystems =
+        f:
         let
-          hp = pkgs.haskellPackages;
-          # Add libraries here if the judge provides them (e.g. containers, vector).
-          ghc = hp.ghcWithPackages (
-            ps: with ps; [
-              tasty
-              tasty-hunit
-            ]
+          lib = nixpkgs.lib;
+          filled = lib.genAttrs systems (
+            system:
+            (f (
+              import nixpkgs {
+                inherit system;
+              }
+            ))
           );
+          flip =
+            attrs:
+            lib.zipAttrsWith (_inner: perOuter: lib.mergeAttrsList perOuter) (
+              lib.mapAttrsToList (outer: inner: lib.mapAttrs (_: v: { ${outer} = v; }) inner) attrs
+            );
         in
-        {
+        flip filled;
+
+    in
+    forAllSystems (
+      pkgs:
+      let
+        hp = pkgs.haskellPackages;
+        # Add libraries here if the judge provides them (e.g. containers, vector).
+        ghc = hp.ghcWithPackages (
+          ps: with ps; [
+            tasty
+            tasty-hunit
+          ]
+        );
+      in
+      {
+        devShells = {
           default = pkgs.mkShell {
             packages = [
               ghc
@@ -37,29 +57,16 @@
               pkgs.wgo
             ];
           };
-        }
-      );
+        };
 
-      checks = forAllSystems (
-        pkgs:
-        let
-          hp = pkgs.haskellPackages;
-          # Add libraries here if the judge provides them (e.g. containers, vector).
-          ghc = hp.ghcWithPackages (
-            ps: with ps; [
-              tasty
-              tasty-hunit
-            ]
-          );
-        in
-        {
+        checks = {
           tasty = pkgs.runCommand "ghc-tests" { nativeBuildInputs = [ ghc ]; } ''
             cp -r ${self} src-copy
             cd src-copy
             runghc -isrc src/test.hs
             touch $out
           '';
-        }
-      );
-    };
+        };
+      }
+    );
 }
