@@ -4,7 +4,7 @@ module ParserCombinators where
 
 import Control.Monad.State.Lazy (MonadState (get, put), StateT (..))
 import Control.Monad.Error.Class
-import Test.Tasty.HUnit (assertEqual)
+import Control.Exception
 import GHC.IO (unsafePerformIO)
 
 data Pos = Pos {posOffset, posLine, posCol :: !Int}
@@ -76,4 +76,4 @@ word [x] = do
 word (x:xs) = do
   Spanned ts te tv <- symbol x
   Spanned rs re rv <- word xs
-  return $ Spanned ts re (tv:rv)
+  assert (te == rs) $ return $ Spanned ts re (tv:rv)
