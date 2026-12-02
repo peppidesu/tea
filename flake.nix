@@ -14,7 +14,7 @@
           hp = pkgs.haskellPackages;
           # Add libraries here if the judge provides them (e.g. containers, vector).
           ghc = hp.ghcWithPackages (ps: with ps; [
-
+            tasty
           ]);
         in
         {

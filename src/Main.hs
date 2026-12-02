@@ -1,59 +1,58 @@
 {-# OPTIONS -Wall #-}
-{-# LANGUAGE LambdaCase #-}
 
 module Main where
-import Control.Monad.State.Lazy (StateT (..))
 
-data Pos = Pos { posOffset, posLine, posCol :: !Int }
-  deriving (Eq, Ord, Show)          -- Ord: offset first, which is what we want
+import Control.Monad.State.Lazy (MonadState (get, put), StateT (..))
 
-startPos :: Pos
-startPos = Pos 0 1 1
+data Pos = Pos {posOffset, posLine, posCol :: !Int}
+  deriving (Eq, Ord, Show) -- Ord: offset first, which is what we want
 
 bump :: Pos -> Pos
 bump (Pos o l c) = Pos (o + 1) l (c + 1)
 
 bumpChar :: Char -> Pos -> Pos
 bumpChar '\n' (Pos o l _) = Pos (o + 1) (l + 1) 1
-bumpChar _    (Pos o l c) = Pos (o + 1) l (c + 1)
+bumpChar _ (Pos o l c) = Pos (o + 1) l (c + 1)
 
-data Located a = Located
-  { locStart :: !Pos
-  , locEnd   :: !Pos
-  , locValue :: a
-  } deriving (Eq, Show)
+data Spanned a = Spanned
+  { locStart :: !Pos,
+    locEnd :: !Pos,
+    locValue :: a
+  }
+  deriving (Eq, Show)
 
-at :: Pos -> a -> Located a
-at p = Located p (bump p)
+at :: Pos -> a -> Spanned a
+at p = Spanned p (bump p)
 
-class Stream f s where
-  -- | One step. Positions travel with the token, so they cannot fall out of sync.
-  uncons  :: s -> Maybe (s, f s)
-  endPos  :: s -> Pos          -- position just past the last token
+data ParseError = ParseError
+  deriving (Show)
 
-instance Stream [Located a] where
-  type Tok [Located a] = a
-  uncons []       = Nothing
-  uncons (t : ts) = Just (t, ts)
-  endPos []       = error "lexer must supply the end position"
-  endPos ts       = locEnd (last ts)
+type Parser a = StateT (Pos, String) (Either ParseError) (Spanned a)
 
+peek :: Parser Char
+peek = do
+  (p, x : _) <- get
+  return $ at p x
 
-type Parser s a = StateT [Located s] (Either ()) a
+take :: Parser Char
+take = do
+  (p, x : xs) <- get
+  put (bumpChar x p, xs)
+  return $ at p x
 
-match :: (a -> Maybe b) -> Parser a b
-match f = undefined
+match :: (Char -> Maybe a) -> Parser a
+match f = do
+  (p, x) <- peek
+  f x
 
-satisfy :: (a -> Bool) -> Parser a a
+satisfy :: (Char -> Bool) -> Parser Char
 satisfy f = match (\x -> if f x then Just x else Nothing)
 
-symbol :: Eq s => s -> Parser s s
+symbol :: Char -> Parser Char
 symbol = satisfy . (==)
 
-word :: Eq s => [s] -> Parser s [s]
-word = mapM symbol
-
-
+word :: String -> Parser String
+word =  
 
 main :: IO ()
 main = return ()
