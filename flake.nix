@@ -27,6 +27,7 @@
               hp.haskell-language-server
               hp.hlint
               hp.ormolu
+              pkgs.wgo
             ];
           };
         });
